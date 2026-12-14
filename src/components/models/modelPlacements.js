@@ -1,0 +1,15 @@
+export const modelPlacements = [
+  { file: "AudioTable.glb", position: [-4.5, 0, -3.7], rotation: [0, Math.PI / 2, 0], animated: true },
+  { file: "Palmer.glb", position: [-4.5, 0.78, -4.4], rotation: [0, Math.PI / 2, 0], animated: true },
+  { file: "Closet.glb", position: [-4.7, 0, -5.5], rotation: [0, Math.PI / 2, 0], animated: true },
+  { file: "Chair_Black.glb", position: [-4.3, 0, -3.7], rotation: [0, Math.PI / 2, 0] },
+  { file: "Chair_Wood.glb", position: [-1.2, 0, -5.5], rotation: [0, Math.PI / 2, 0] },
+  { file: "MixerTable.glb", position: [-.5, 0, -5.5], rotation: [0, -Math.PI / 2, 0] },
+  { file: "ProductTable.glb", position: [-4.5, 0, -.6], rotation: [0, Math.PI / 2, 0] },
+  { file: "DLZ.glb", position: [-4.4, 0.8, -3.95], animated: true },
+  { file: "Teleprompter.glb", position: [-2.5, 0, -6], rotation: [0, -Math.PI / 2, 0], animated: true },
+  { file: "Videomischer.glb", position: [-.5, .55, -5], rotation: [0, Math.PI, 0], animated: true },
+  { file: "Lenstester.glb", position: [-2.5, 1.3, -.01], rotation: [0, Math.PI, 0], animated: true },
+  { file: "LightSmall.glb", position: [-1.4, 0, -6], rotation: [0, -Math.PI / 2 + 50, 0] },
+  { file: "Wall.glb", position: [-1, 0, -2], rotation: [0, -Math.PI/2, 0] },
+];

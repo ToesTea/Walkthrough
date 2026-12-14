@@ -4,25 +4,25 @@ import useDollyShot from "../../hooks/interaction/DollyShot.jsx";
 import useSlider from "../../hooks/interaction/Slider.jsx";
 import { completeDolly, enterModel, startDolly } from "../../stateHandler.js";
 import useKnob from '../../hooks/interaction/Knob.jsx';
-import mergeHandlers from '../interactions/MergeHandlers.jsx';
+import useModelAnimations from "../../hooks/interaction/Animation.jsx";
 import useLever from '../../hooks/interaction/Lever.jsx';
 
-function Model(
+function ModelObject(
     { 
         position=[0, 0, 0], 
         scale=1, 
         rotation=[0, 0, 0], 
-        path,
+        scene,
+        nodes,
+        animations,
         getNodes,
         onClick
     }) {
-    const { scene, nodes, animations } = useGLTF(path);
     const [dollyObject, setDollyObject] = useState(null);
     const [dollyCamera, setDollyCamera] = useState(null);
     const sliderHandlers = useSlider(scene);
     const knobHandlers = useKnob(scene);
     const leverHandlers = useLever(scene);
-    const pointerHandlers = mergeHandlers(sliderHandlers, knobHandlers, leverHandlers);
 
     useDollyShot(dollyCamera, dollyObject, () => {
         setDollyCamera(null);
@@ -39,12 +39,30 @@ function Model(
         position={position} 
         scale={scale}
         rotation={rotation}
-        {...pointerHandlers}
+        onPointerDown={(event) => {
+          sliderHandlers.onPointerDown(event);
+          knobHandlers.onPointerDown(event);
+          leverHandlers.onPointerDown(event);
+        }}
+        onPointerMove={(event) => {
+          sliderHandlers.onPointerMove(event);
+          knobHandlers.onPointerMove(event);
+          leverHandlers.onPointerMove(event);
+        }}
+        onPointerUp={(event) => {
+          sliderHandlers.onPointerUp(event);
+          knobHandlers.onPointerUp(event);
+          leverHandlers.onPointerUp(event);
+        }}
+        onPointerCancel={(event) => {
+          sliderHandlers.onPointerCancel(event);
+          knobHandlers.onPointerCancel(event);
+          leverHandlers.onPointerCancel(event);
+        }}
         onClick={(e) => {
           e.stopPropagation();
 
-          if (e.object.name.includes("Slider")) return;
-
+          if (["Slider", "Knob", "Lever"].some((name) => e.object.name.includes(name))) return;
           onClick?.(e.object, { scene, nodes, animations });
 
           const Camera = nodes.CameraAnchor;
@@ -62,4 +80,20 @@ function Model(
   );
 }
 
-export default Model;
+function AnimatedModel({ onAnimationStateChange, ...model }) {
+    const handleAnimationClick = useModelAnimations(
+        model.scene, model.animations, onAnimationStateChange,
+    );
+    return <ModelObject {...model} onClick={handleAnimationClick} />;
+}
+
+export default function Model({ path, animated, onAnimationStateChange, ...props }) {
+    const { scene, nodes, animations } = useGLTF(path);
+    const model = { ...props, scene, nodes, animations };
+
+    if (animated && animations.length > 0) {
+        return <AnimatedModel {...model} onAnimationStateChange={onAnimationStateChange} />;
+    }
+
+    return <ModelObject {...model} />;
+}

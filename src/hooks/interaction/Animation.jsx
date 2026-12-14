@@ -1,38 +1,38 @@
-import { useEffect, useMemo } from "react"; 
-import { isOnModel } from "../../stateHandler.js";
 import { useAnimations } from "@react-three/drei";
+import { useRef } from "react";
 import { LoopOnce } from "three";
+import { isOnModel } from "../../stateHandler.js";
 
-function useCustomAnimation(scene, node, animation, isActive) {
-    const clips = useMemo(() => (animation ? [animation] : []), [animation]); 
-
-    const { actions } = useAnimations(
-        clips, 
-        scene,
-    )
-    
-    useEffect(() => {
-        if (!isOnModel() || !node || !animation || !scene) return;
-        const action = actions[animation.name];
-
-        if(!action) {
-            console.log("Animation not found");
-            return;
-        }
-
-        action.reset();
-        action.setLoop(LoopOnce, 1);
-        // eslint-disable-next-line react-hooks/immutability
-        action.clampWhenFinished = true;
-        action.time = isActive ? 0 : animation.duration;
-        action.timeScale = isActive ? 1 : -1;
-        action.play();
-
-        return () => {
-            action.stop();
-        };
-    }, [actions, animation, isActive, node, scene]);
-    return actions;
+function playToggle(action, isActive) {
+  action.reset();
+  action.setLoop(LoopOnce, 1);
+  action.clampWhenFinished = true;
+  action.time = isActive ? 0 : action.getClip().duration;
+  action.setEffectiveTimeScale(isActive ? 1 : -1);
+  action.play();
 }
 
-export default useCustomAnimation;
+export default function useModelAnimations(scene, clips, onAnimationStateChange) {
+  const { actions } = useAnimations(clips, scene);
+  const activeActions = useRef(new Set());
+
+  return (object) => {
+    if (!isOnModel()) return;
+    if (["Slider", "Knob", "Lever"].some((name) => object.name.includes(name))) return;
+
+    for (let node = object; node; node = node.parent) {
+      const action = actions[`${node.name}Action`];
+      if (action) {
+        const isActive = !activeActions.current.has(action);
+        if (isActive) activeActions.current.add(action);
+        else activeActions.current.delete(action);
+
+        playToggle(action, isActive);
+        onAnimationStateChange?.({ node, isActive });
+        return;
+      }
+
+      if (node === scene) return;
+    }
+  };
+}

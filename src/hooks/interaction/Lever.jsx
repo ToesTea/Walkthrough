@@ -3,6 +3,8 @@ import { MathUtils, Quaternion, Vector3 } from "three";
 
 function useLever(scene) {
 	const leverDrag = useRef(null);
+	const pivotOrigin = useRef(null);
+	const leverAngle = useRef(0);
 	const MIN_ANGLE = -Math.PI / 3;
 	const MAX_ANGLE = Math.PI / 3;
 
@@ -17,16 +19,22 @@ function useLever(scene) {
 
 		event.stopPropagation();
 
+		if (!pivotOrigin.current) {
+			pivotOrigin.current = {
+				position: pivot.getWorldPosition(new Vector3()),
+				axis: new Vector3(0, 0, 1)
+					.applyQuaternion(pivot.getWorldQuaternion(new Quaternion()))
+					.normalize(),
+			};
+		}
+
 		leverDrag.current = {
 			pointerId: event.pointerId,
 			lever,
 			startPointerY: event.clientY,
 			startLeverPosition: lever.getWorldPosition(new Vector3()),
 			startLeverQuaternion: lever.getWorldQuaternion(new Quaternion()),
-			pivotPosition: pivot.getWorldPosition(new Vector3()),
-			rotationAxis: new Vector3(0, 0, 1)
-				.applyQuaternion(pivot.getWorldQuaternion(new Quaternion()))
-				.normalize(),
+			startAngle: leverAngle.current,
 		};
 		
 		// DOM feature, browser keeps receiving pointer events even after pointer leaves object
@@ -38,21 +46,23 @@ function useLever(scene) {
 		if (!drag || drag.pointerId !== event.pointerId) return;
 
 		event.stopPropagation();
-		const rotation = MathUtils.clamp(
-			(drag.startPointerY - event.clientY) * 0.01,
+		const targetAngle = MathUtils.clamp(
+			drag.startAngle + (drag.startPointerY - event.clientY) * 0.01,
 			MIN_ANGLE,
 			MAX_ANGLE
 		);
+		const rotation = targetAngle - drag.startAngle;
 		const rotationQuaternion = new Quaternion()
-			.setFromAxisAngle(drag.rotationAxis, rotation);
+			.setFromAxisAngle(pivotOrigin.current.axis, rotation);
+		leverAngle.current = targetAngle;
 
 
 		// Adjusts position of the lever to orbit around the pivot
 		const position = drag.startLeverPosition
 			.clone()
-			.sub(drag.pivotPosition) //shifts the origin to the position of the pivot
+			.sub(pivotOrigin.current.position) // shifts the origin to the fixed pivot
 			.applyQuaternion(rotationQuaternion) // rotates around the pivot
-			.add(drag.pivotPosition); // shifts origin back so the its the world position again
+			.add(pivotOrigin.current.position); // shifts origin back to world space
 		drag.lever.parent.worldToLocal(position);
 		drag.lever.position.copy(position);
 
